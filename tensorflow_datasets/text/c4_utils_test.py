@@ -310,6 +310,37 @@ But then, all of a sudden, there's a badword... or not?
 
     self.assertListEqual(expected_outputs, outputs)
 
+  def test_badwords_filter_case_insensitive_entries(self):
+    # Some entries in the upstream badwords lists are capitalized
+    # (e.g. 'Cabrón' in es), while matching is done against lower-cased text.
+    # They should still trigger the filter.
+    badwords_filter_fn = c4_utils.get_badwords_filter_fn(
+        badwords={"es": ["Cabrón"]}
+    )
+
+    # The capitalized entry must trigger the filter after lower-casing...
+    self.assertFalse(
+        badwords_filter_fn(
+            page=PageFeatures(
+                text="Esto es un Cabrón muy fuerte.", language="es"
+            )
+        )
+    )
+    # ...and the plain lower-case form keeps triggering it.
+    self.assertFalse(
+        badwords_filter_fn(
+            page=PageFeatures(
+                text="Esto es un cabrón muy fuerte.", language="es"
+            )
+        )
+    )
+    # A page without the word is unaffected.
+    self.assertTrue(
+        badwords_filter_fn(
+            page=PageFeatures(text="Hola mundo tranquilo.", language="es")
+        )
+    )
+
   def test_soft_badwords_filter(self):
     badwords_filter_fn = c4_utils.get_badwords_filter_fn(
         badwords={"": ["bad"]}, filter_fraction=0.5
