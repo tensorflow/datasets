@@ -535,7 +535,11 @@ def get_badwords_filter_fn(
   """Filters pages at given rate that contain language-specific bad word(s)."""
   badwords_regex = {}
   for lang, words in badwords.items():
-    words = [re.escape(w) for w in words]
+    # Matching is done against lower-cased text (see `_badwords_filter`), so
+    # word list entries must be lower-cased as well. Some entries in the
+    # upstream lists are capitalized (e.g. in es/tr) and would never match
+    # otherwise.
+    words = [re.escape(w.lower()) for w in words]
     badwords_regex[lang] = (
         # For Japanese, Thai, and Chinese, do not require word separations.
         re.compile("|".join(words))
