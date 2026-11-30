@@ -6,7 +6,7 @@
   <meta itemprop="description" content="Universal Robots UR5e demonstration dataset for VLA model training. Data collected from real-world robot workspace with preprogrammed robot routines.&#10;&#10;To use this dataset:&#10;&#10;```python&#10;import tensorflow_datasets as tfds&#10;&#10;ds = tfds.load(&#x27;robo_ai_u_r5e&#x27;, split=&#x27;train&#x27;)&#10;for ex in ds.take(4):&#10;  print(ex)&#10;```&#10;&#10;See [the guide](https://www.tensorflow.org/datasets/overview) for more&#10;informations on [tensorflow_datasets](https://www.tensorflow.org/datasets).&#10;&#10;" />
   <meta itemprop="url" content="https://www.tensorflow.org/datasets/catalog/robo_ai_u_r5e" />
   <meta itemprop="sameAs" content="https://sites.google.com/view/roboai-ur5e/home" />
-  <meta itemprop="citation" content="@article{RoboAIUR5e2025,&#10;  title        = {RoboAI UR5e Training Dataset},&#10;  author       = {Joonas Rouhiainen},&#10;  institution  = {RoboAI Research Center, Satakunta University of Applied Sciences},&#10;  year         = {2025},&#10;  howpublished = {\url{https://sites.google.com/view/roboai-ur5e/home}},&#10;}" />
+  <meta itemprop="citation" content="@misc{RoboAIUR5e2025,&#10;  title        = {RoboAI UR5e Training Dataset},&#10;  author       = {Rouhiainen, Joonas},&#10;  institution  = {RoboAI Research Center, Satakunta University of Applied Sciences},&#10;  year         = {2025},&#10;  publisher    = {Hugging Face},&#10;  doi          = {10.57967/hf/11426},&#10;  url          = {https://doi.org/10.57967/hf/11426}&#10;}" />
 </div>
 
 # `robo_ai_u_r5e`
@@ -133,12 +133,14 @@ dataButton.addEventListener('click', async () => {
 *   **Citation**:
 
 ```
-@article{RoboAIUR5e2025,
+@misc{RoboAIUR5e2025,
   title        = {RoboAI UR5e Training Dataset},
-  author       = {Joonas Rouhiainen},
+  author       = {Rouhiainen, Joonas},
   institution  = {RoboAI Research Center, Satakunta University of Applied Sciences},
   year         = {2025},
-  howpublished = {\url{https://sites.google.com/view/roboai-ur5e/home}},
+  publisher    = {Hugging Face},
+  doi          = {10.57967/hf/11426},
+  url          = {https://doi.org/10.57967/hf/11426}
 }
 ```
 

@@ -1441,12 +1441,14 @@ class RoboAiUR5e(dataset_importer_builder.DatasetImporterBuilder):
     return r"""Universal Robots UR5e demonstration dataset for VLA model training. Data collected from real-world robot workspace with preprogrammed robot routines."""
 
   def get_citation(self):
-    return r"""@article{RoboAIUR5e2025,
+    return r"""@misc{RoboAIUR5e2025,
   title        = {RoboAI UR5e Training Dataset},
-  author       = {Joonas Rouhiainen},
+  author       = {Rouhiainen, Joonas},
   institution  = {RoboAI Research Center, Satakunta University of Applied Sciences},
   year         = {2025},
-  howpublished = {\url{https://sites.google.com/view/roboai-ur5e/home}},
+  publisher    = {Hugging Face},
+  doi          = {10.57967/hf/11426},
+  url          = {https://doi.org/10.57967/hf/11426}
 }"""
 
   def get_homepage(self):
