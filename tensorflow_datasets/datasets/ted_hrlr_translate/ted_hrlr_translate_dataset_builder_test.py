@@ -21,7 +21,32 @@ from tensorflow_datasets.datasets.ted_hrlr_translate import ted_hrlr_translate_d
 
 class TedHrlrTranslateTest(testing.DatasetBuilderTestCase):
   DATASET_CLASS = ted_hrlr_translate_dataset_builder.Builder
-  BUILDER_CONFIG_NAMES_TO_TEST = ["az_to_en", "aztr_to_en"]
+  BUILDER_CONFIG_NAMES_TO_TEST = ["az_to_en"]
+  DL_DOWNLOAD_RESULT = {
+      "train": "az_to_en/ted_hrlr-train.parquet",
+      "validation": "az_to_en/ted_hrlr-validation.parquet",
+      "test": "az_to_en/ted_hrlr-test.parquet",
+  }
+  SPLITS = {
+      "train": 4,
+      "validation": 4,
+      "test": 4,
+  }
+
+
+class TedHrlrMixedTranslateTest(
+    testing.DatasetBuilderTestCase
+):
+  DATASET_CLASS = ted_hrlr_translate_dataset_builder.Builder
+
+  BUILDER_CONFIG_NAMES_TO_TEST = ["aztr_to_en"]
+
+  DL_DOWNLOAD_RESULT = {
+      "train": "aztr_to_en/ted_hrlr-train.parquet",
+      "validation": "aztr_to_en/ted_hrlr-validation.parquet",
+      "test": "aztr_to_en/ted_hrlr-test.parquet",
+  }
+
   SPLITS = {
       "train": 4,
       "validation": 4,

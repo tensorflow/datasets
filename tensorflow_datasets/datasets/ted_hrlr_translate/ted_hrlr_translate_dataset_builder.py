@@ -15,12 +15,14 @@
 
 """TED talk high/low-resource paired language data set from Qi, et al. 2018."""
 
-import os
+import pyarrow.parquet as pq
 
-from etils import epath
 import tensorflow_datasets.public_api as tfds
 
-_DATA_URL = "http://www.phontron.com/data/qi18naacl-dataset.tar.gz"
+_DATA_URL = (
+    "https://huggingface.co/datasets/neulab/ted_hrlr/resolve/"
+    "8cd7c609343936a17e42248431a3fd35275b80f5"
+)
 
 _VALID_LANGUAGE_PAIRS = (
     ("az", "en"),
@@ -106,62 +108,37 @@ class Builder(tfds.core.GeneratorBasedBuilder):
     )
 
   def _split_generators(self, dl_manager):
-    dl_dir = dl_manager.download_and_extract(_DATA_URL)
-    source, target = self.builder_config.language_pair  # pyrefly: ignore[missing-attribute]
+    """Downloads the Parquet files for the selected configuration."""
+    config = self.builder_config.name
 
-    data_dir = os.path.join(dl_dir, "datasets", "%s_to_%s" % (source, target))
+    urls = {
+        split: f"{_DATA_URL}/{config}/ted_hrlr-{split}.parquet"
+        for split in ("train", "validation", "test")
+    }
 
-    return [
-        tfds.core.SplitGenerator(
-            name=tfds.Split.TRAIN,  # pyrefly: ignore[missing-attribute]
-            gen_kwargs={
-                "source_file": os.path.join(
-                    data_dir, "{}.train".format(source.replace("_", "-"))
-                ),
-                "target_file": os.path.join(
-                    data_dir, "{}.train".format(target)
-                ),
-            },
-        ),
-        tfds.core.SplitGenerator(
-            name=tfds.Split.VALIDATION,  # pyrefly: ignore[missing-attribute]
-            gen_kwargs={
-                "source_file": os.path.join(
-                    data_dir, "{}.dev".format(source.split("_")[0])
-                ),
-                "target_file": os.path.join(data_dir, "{}.dev".format(target)),
-            },
-        ),
-        tfds.core.SplitGenerator(
-            name=tfds.Split.TEST,  # pyrefly: ignore[missing-attribute]
-            gen_kwargs={
-                "source_file": os.path.join(
-                    data_dir, "{}.test".format(source.split("_")[0])
-                ),
-                "target_file": os.path.join(data_dir, "{}.test".format(target)),
-            },
-        ),
-    ]
+    paths = dl_manager.download(urls)
 
-  def _generate_examples(self, source_file, target_file):
-    """This function returns the examples in the raw (text) form."""
-    with epath.Path(source_file).open() as f:
-      source_sentences = f.read().split("\n")
-    with epath.Path(target_file).open() as f:
-      target_sentences = f.read().split("\n")
+    return {
+        split: self._generate_examples(path)
+        for split, path in paths.items()
+    }
 
-    assert len(target_sentences) == len(
-        source_sentences
-    ), "Sizes do not match: %d vs %d for %s vs %s." % (
-        len(source_sentences),
-        len(target_sentences),
-        source_file,
-        target_file,
-    )
+  def _generate_examples(self, file_path):
+    """Generates non-empty translation pairs."""
+    source, target = self.builder_config.language_pair
+    parquet_file = pq.ParquetFile(str(file_path))
+    idx = 0
 
-    source, target = self.builder_config.language_pair  # pyrefly: ignore[missing-attribute]
-    for idx, (l1, l2) in enumerate(zip(source_sentences, target_sentences)):
-      result = {source: l1, target: l2}
-      # Make sure that both translations are non-empty.
-      if all(result.values()):
-        yield idx, result
+    for batch in parquet_file.iter_batches(
+        columns=["translation"]
+    ):
+      for translation in batch.column(0).to_pylist():
+        result = {
+            source: translation[source],
+            target: translation[target],
+        }
+
+        if all(result.values()):
+          yield idx, result
+
+        idx += 1
