@@ -71,26 +71,23 @@ class ShardConfig:
     total_size += num_examples * cls.overhead
     max_shards_number = total_size // cls.min_shard_size
     if uses_precise_sharding:
-      max_shard_size = cls.max_shard_size
+      min_shards_number = total_size // cls.max_shard_size
     else:
-      # When the pipeline does not control exactly how many rows go into each
-      # shard (called 'precise sharding' here), we use a smaller max shard size
-      # so that the pipeline doesn't fail if a shard gets some more examples.
-      max_shard_size = 0.9 * cls.max_shard_size
-    min_shards_number = total_size // max_shard_size
+      # Beam groups whole shards by key range. Leave room for uneven groups
+      # and for the bytes Beam adds when encoding them for the runner.
+      target_shard_size = max(1, 3 * cls.max_shard_size // 4)
+      min_shards_number = (total_size + target_shard_size - 1) // target_shard_size
     if min_shards_number <= 1024 <= max_shards_number and num_examples >= 1024:
       return 1024
     elif min_shards_number > 1024:
-      i = 2
-      while True:
-        n = 1024 * i
-        if n >= min_shards_number and num_examples >= n:
-          return n
-        i += 1
+      rounded_shard_count = 1024 * ((min_shards_number + 1023) // 1024)
+      return min(rounded_shard_count, num_examples)
     else:
       for n in [512, 256, 128, 64, 32, 16, 8, 4, 2]:
         if min_shards_number <= n <= max_shards_number and num_examples >= n:
           return n
+    if not uses_precise_sharding:
+      return max(1, min(min_shards_number, num_examples))
     return 1
 
   def get_number_shards(
