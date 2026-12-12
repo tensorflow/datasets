@@ -192,6 +192,33 @@ def test_shuffler_with_limited_open_files(tmp_path, monkeypatch, caplog):
   )]
 
 
+@pytest.mark.parametrize('consume_all', [True, False])
+def test_shuffler_streams_ordered_disk_bucket(
+    tmp_path, monkeypatch, consume_all
+):
+  monkeypatch.setattr(shuffle, 'MAX_MEM_BUFFER_SIZE', 0)
+  shuffler = shuffle.Shuffler(tmp_path, 'salt', disable_shuffling=True)
+  for key, data in _SORTED_ITEMS:
+    shuffler.add(key, data)
+
+  bucket_type = shuffle._Bucket  # pylint: disable=protected-access
+  read_values = bucket_type.read_values
+  keys_read = []
+
+  def track_read_values(bucket):
+    for key, data in read_values(bucket):
+      keys_read.append(key)
+      yield key, data
+
+  monkeypatch.setattr(bucket_type, 'read_values', track_read_values)
+  with contextlib.closing(iter(shuffler)) as records:
+    assert next(records) == _SORTED_ITEMS[0]
+    assert keys_read == [_SORTED_ITEMS[0][0]]
+    if consume_all:
+      assert list(records) == _SORTED_ITEMS[1:]
+  assert not list(tmp_path.glob('bucket_*.tmp'))
+
+
 class ShuffleTest(testing.TestCase):
 
   def _test_items(self, salt, items, expected_order, disable_shuffling=False):
@@ -226,6 +253,15 @@ class ShuffleTest(testing.TestCase):
     self._test_items(
         'split1',
         _SORTED_ITEMS,
+        [value for _, value in _SORTED_ITEMS],
+        disable_shuffling=True,
+    )
+
+  @mock.patch.object(shuffle, 'MAX_MEM_BUFFER_SIZE', 0)
+  def test_sorted_by_key_on_disk_for_unordered_input(self):
+    self._test_items(
+        'split1',
+        list(reversed(_SORTED_ITEMS)),
         [value for _, value in _SORTED_ITEMS],
         disable_shuffling=True,
     )

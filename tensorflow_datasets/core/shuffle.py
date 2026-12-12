@@ -235,6 +235,8 @@ class Shuffler(object):
     self._hasher = hashing.Hasher(hash_salt)
     self._disable_shuffling = disable_shuffling
     self._ignore_duplicates = ignore_duplicates
+    self._keys_strictly_increasing = disable_shuffling
+    self._last_ordered_key = -1
     self._buckets: list[_Bucket] = []
     for i in range(BUCKETS_NUMBER):
       bucket_name = 'bucket_%s_%03d.tmp' % (grp_name, i)
@@ -293,6 +295,13 @@ class Shuffler(object):
     if self._disable_shuffling:
       # Use the original key and not the hashed key to maintain the order.
       hkey = typing.cast(int, key)
+      if self._keys_strictly_increasing:
+        # Only stream keys that retain their order when encoded on disk.
+        self._keys_strictly_increasing = (
+            isinstance(hkey, int)
+            and self._last_ordered_key < hkey < 2**HKEY_SIZE
+        )
+        self._last_ordered_key = hkey
     self._total_bytes += len(data)
     if self._in_memory:
       self._add_to_mem_buffer(hkey, data)
@@ -316,9 +325,14 @@ class Shuffler(object):
     for hkey, data in sorted(self._mem_buffer):
       yield hkey, data
 
-  def _iter_buckets(self):
+  def _iter_buckets(self) -> Iterator[type_utils.KeySerializedExample]:
     for bucket in self._buckets:
-      bucket_data = sorted(bucket.read_values())
-      bucket.del_file()
-      for hkey, data in bucket_data:
-        yield hkey, data
+      if self._keys_strictly_increasing:
+        try:
+          yield from bucket.read_values()
+        finally:
+          bucket.del_file()
+      else:
+        bucket_data = sorted(bucket.read_values())
+        bucket.del_file()
+        yield from bucket_data
