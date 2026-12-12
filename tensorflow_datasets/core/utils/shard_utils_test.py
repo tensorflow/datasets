@@ -29,6 +29,8 @@ class ShardConfigTest(parameterized.TestCase):
       ('xxl, 10 PiB, 100B examples', 10 << 50, 10**11, True, 10487808),
       ('xs, 100 MiB, 100K records', 10 << 20, 100 * 10**3, True, 1),
       ('m, 499 MiB, 200K examples', 400 << 20, 200 * 10**3, True, 4),
+      ('beam, 1.74 TB, 332K examples', 1_740_000_000_000, 332_090, False, 3072),
+      ('beam, 2.25 GiB, 3 examples', 2304 << 20, 3, False, 3),
   )
   def test_get_number_shards_default_config(
       self, total_size, num_examples, uses_precise_sharding, expected_num_shards
