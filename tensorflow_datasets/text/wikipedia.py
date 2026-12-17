@@ -515,7 +515,9 @@ class Wikipedia(tfds.core.BeamBasedBuilder):
             beam.metrics.Metrics.counter(language, "empty-revision-error").inc()
             continue
 
-          if revision.text[:9].lower().startswith("#redirect"):
+          if page.redirect is not None or revision.text[:9].lower().startswith(
+              "#redirect"
+          ):
             beam.metrics.Metrics.counter(language, "filtered-redirects").inc()
             continue
 
