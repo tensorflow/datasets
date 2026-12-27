@@ -121,14 +121,21 @@ def _create_dataset_file(info: utils.DatasetInfo) -> None:
 
 
 def _create_dataset_test(info: utils.DatasetInfo) -> None:
-  """Adds the `dummy_data/` directory."""
+  """Creates the test module next to the generated dataset builder."""
   filename = _get_filename(info)
   file_path = info.path / (filename + '_test.py')
 
-  content = textwrap.dedent(f'''\
-      """{info.name} dataset."""
-
-      from {info.ds_import} import {filename}
+  content = f'"""{info.name} dataset."""\n\n'
+  if info.in_tfds:
+    content += f'from {info.ds_import} import {filename}\n'
+  else:
+    content += textwrap.dedent(f'''\
+        if __package__:
+          from . import {filename}
+        else:
+          import {filename}
+        ''')
+  content += textwrap.dedent(f'''\
       import {info.tfds_api} as tfds
 
       class {info.cls_name}Test(tfds.testing.DatasetBuilderTestCase):
