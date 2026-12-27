@@ -15,6 +15,9 @@
 
 """Tests for tensorflow_datasets.scripts.cli.main."""
 
+import subprocess
+import sys
+import textwrap
 from unittest import mock
 
 from tensorflow_datasets.scripts.cli import main
@@ -29,3 +32,21 @@ def test_main():
   with mock.patch('sys.exit', _check_exit):
     version_flag = '--version'
     main.main(main._parse_flags(['', version_flag]))
+
+
+def test_version_without_optional_command_dependencies():
+  # Start fresh because test collection has already imported the CLI.
+  script = textwrap.dedent("""
+      import sys
+      sys.modules['apache_beam'] = None
+      sys.modules['mlcroissant'] = None
+      from tensorflow_datasets.scripts.cli import main
+      main.launch_cli()
+  """)
+  result = subprocess.run(
+      [sys.executable, '-c', script, '--version'],
+      check=True,
+      capture_output=True,
+      text=True,
+  )
+  assert 'TensorFlow Datasets: ' in result.stdout
