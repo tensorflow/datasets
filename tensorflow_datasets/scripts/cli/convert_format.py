@@ -31,7 +31,6 @@ from etils import epath
 import simple_parsing
 from tensorflow_datasets.core import file_adapters
 from tensorflow_datasets.scripts.cli import cli_utils
-from tensorflow_datasets.scripts.cli import convert_format_utils
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
@@ -82,6 +81,9 @@ class Args(cli_utils.Args):
 
   def execute(self) -> None:
     """Converts a dataset from one file format to another."""
+    # Loading the conversion helpers defines a Beam DoFn.
+    from tensorflow_datasets.scripts.cli import convert_format_utils  # pylint: disable=g-import-not-at-top
+
     convert_format_utils.convert_dataset(
         out_dir=self.out_dir,
         out_file_format=self.out_file_format,

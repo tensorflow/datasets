@@ -31,12 +31,12 @@ import functools
 import json
 
 from etils import epath
-import mlcroissant as mlc
 import simple_parsing
 from tensorflow_datasets.core import file_adapters
 from tensorflow_datasets.core.dataset_builders import croissant_builder
 from tensorflow_datasets.core.utils import croissant_utils
 from tensorflow_datasets.core.utils import version as version_lib
+from tensorflow_datasets.core.utils.lazy_imports_utils import mlcroissant as mlc
 from tensorflow_datasets.scripts.cli import cli_utils
 
 
@@ -98,7 +98,7 @@ class CmdArgs(simple_parsing.helpers.FrozenSerializable, cli_utils.Args):
     return {}
 
   @functools.cached_property
-  def dataset(self) -> mlc.Dataset:
+  def dataset(self) -> 'mlc.Dataset':
     return mlc.Dataset(jsonld=self.jsonld, mapping=self.mapping_json)
 
   @functools.cached_property
