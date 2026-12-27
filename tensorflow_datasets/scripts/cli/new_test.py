@@ -16,6 +16,8 @@
 """Tests for tensorflow_datasets.scripts.cli.main."""
 
 import pathlib
+import subprocess
+import sys
 
 import pytest
 from tensorflow_datasets.scripts.cli import main
@@ -66,6 +68,27 @@ def test_new_outside_tfds(tmp_path: pathlib.Path):
   # If the dataset already exists, raise an error
   with pytest.raises(FileExistsError):
     _run_cli(f'new my_dataset --dir {str(tmp_path)}')
+
+
+@pytest.mark.parametrize('as_package', [False, True])
+def test_new_external_test_import(tmp_path: pathlib.Path, as_package: bool):
+  """Load the test without running its unfinished dataset checks."""
+  _run_cli(f'new my_dataset --dir {str(tmp_path)}')
+  if as_package:
+    cwd = tmp_path
+    load = "runpy.run_module('my_dataset.my_dataset_dataset_builder_test')"
+    module = 'my_dataset.my_dataset_dataset_builder'
+  else:
+    cwd = tmp_path / 'my_dataset'
+    load = "runpy.run_path('my_dataset_dataset_builder_test.py')"
+    module = 'my_dataset_dataset_builder'
+  # Isolate the two imports because each registers a builder with the same name.
+  script = (
+      'import runpy\n'
+      f'namespace = {load}\n'
+      f'assert namespace["MyDatasetTest"].DATASET_CLASS.__module__ == {module!r}'
+  )
+  subprocess.run([sys.executable, '-c', script], cwd=cwd, check=True)
 
 
 def test_new_in_tfds(tmp_path: pathlib.Path):
